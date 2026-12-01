@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 type Source = 'CGROUP_V2' | 'PROCESS';
 export type MonitorResourceSnapshot = {
   schema: 1;
-  service: '11local';
+  service: 'nha-cua-gau';
   sampledAt: string;
   cpuVcpu: number | null;
   ramUsedMb: number;
@@ -75,7 +75,7 @@ export function createMonitorResourceSampler(options: SamplerOptions = {}) {
 
     return {
       schema: 1,
-      service: '11local',
+      service: 'nha-cua-gau',
       sampledAt: now().toISOString(),
       cpuVcpu,
       ramUsedMb,
