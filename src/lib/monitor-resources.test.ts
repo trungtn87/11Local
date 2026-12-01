@@ -17,7 +17,7 @@ test('Nhà của Gấu reports cgroup v2 CPU deltas and current RAM, not host to
   });
   const cold = sample();
   assert.equal(cold.schema, 1);
-  assert.equal(cold.service, '11local');
+  assert.equal(cold.service, 'nha-cua-gau');
   assert.equal(cold.cpuVcpu, null);
   assert.equal(cold.ramUsedMb, 128);
   assert.equal(cold.ramLimitMb, 640);

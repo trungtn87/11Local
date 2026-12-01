@@ -51,20 +51,20 @@ Do not restart AutoTrade, change its variables, share its Postgres credentials, 
 
 ## Giám sát bằng VPS Monitor (Nhân Hòa)
 
-11Local có endpoint đọc tài nguyên **container** tại `/api/monitor/resources`,
+Gia đình Gấu có endpoint đọc tài nguyên **container** tại `/api/monitor/resources`,
 trả CPU đang dùng (vCPU trung bình giữa hai mẫu), RAM đang dùng và giới hạn RAM.
 Endpoint chỉ đọc cgroup, không đọc Neon, đăng nhập, địa điểm hay dữ liệu người dùng.
 
-Sau khi deploy 11Local lên Vibe, lấy **URL HTTPS thật** trong giao diện dự án.
+Sau khi deploy Gia đình Gấu lên Nhân Hòa, kiểm tra URL HTTPS chính thức `https://gaufamily.io.vn/api/monitor/resources`.
 Trong Environment của dự án **VPS Monitor** trên Nhân Hòa đặt:
 
 ```ini
-VIBE_EXTRA_APPS_JSON=[{"id":"11local","name":"11Local","resourcesUrl":"https://DOMAIN-THAT-NHANHOA-ASSIGNED.vnws.com/api/monitor/resources"}]
+VIBE_EXTRA_APPS_JSON=[{"id":"nha-cua-gau","name":"Gia đình Gấu","resourcesUrl":"https://gaufamily.io.vn/api/monitor/resources"}]
 ```
 
 Thay hostname ví dụ bằng domain thực tế do Vibe cấp. Không ghi URL webhook
 hoặc bí mật trong repository. Nếu chưa có URL, VPS Monitor mặc định vẫn
-hiển thị 11Local nhưng ghi `Chưa kết nối số liệu` và không tính thiếu vào tổng.
+hiển thị Gia đình Gấu nhưng ghi `Chưa kết nối số liệu` và không tính thiếu vào tổng.
 
 ### Origin / HTTP 403 troubleshooting
 
