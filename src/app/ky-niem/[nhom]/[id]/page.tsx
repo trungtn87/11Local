@@ -1,35 +1,9 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { query } from "@/lib/db";
-import { isUuid } from "@/lib/family-contribution";
+import Link from "@/components/link";
+import { useLoaderData } from "react-router-dom";
+import type { memoryView } from "@/app/api/memory-view";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Ảnh theo kỷ niệm | Gia đình Gấu" };
-
-type PhotoRow = { id: string; caption: string; taken_on: string | null; album_id: string; album_title: string };
-type MemoryRow = { title: string; description: string; happened_on: string | null; album_id: string | null };
-
-export default async function MemoryPhotos({ params }: { params: Promise<{ nhom: string; id: string }> }) {
-  const { nhom, id } = await params;
-  const isPlace = nhom === "dia-diem";
-  if ((!isPlace && nhom !== "thoi-gian") || !isUuid(id)) notFound();
-
-  const results = isPlace
-    ? await query(`SELECT title, description, visited_on AS happened_on, album_id
-      FROM family_places WHERE id=?1 AND kind='memory'
-      AND visibility=1 AND archived_at IS NULL`, [id])
-    : await query(`SELECT title, details AS description, event_date AS happened_on, album_id
-      FROM family_milestones WHERE id=?1`, [id]);
-  if (!results.length) notFound();
-  const memory = results[0] as unknown as MemoryRow;
-
-  // Use the photo's own place/milestone association, not all photos in related albums.
-  const photoColumn = isPlace ? "place_id" : "milestone_id";
-  const photos = await query(`SELECT p.id,p.caption,p.taken_on,
-      a.id AS album_id,a.title AS album_title
-    FROM family_photos p JOIN family_albums a ON a.id=p.album_id AND a.archived_at IS NULL
-    WHERE p.${photoColumn}=?1 AND p.status='approved'
-    ORDER BY p.taken_on DESC NULLS LAST,p.created_at DESC,p.id DESC`, [id]) as unknown as PhotoRow[];
+export default function MemoryPhotos() {
+  const { memory, photos, isPlace, id } = useLoaderData() as NonNullable<Awaited<ReturnType<typeof memoryView>>>;
   const backHref = isPlace ? "/ban-do" : "/dong-thoi-gian";
 
   return <main className="wrap">
@@ -43,7 +17,6 @@ export default async function MemoryPhotos({ params }: { params: Promise<{ nhom:
     {photos.length > 0 ? <div className="photo-grid">
       {photos.map(photo => <figure key={photo.id}>
         <Link href={`/anh/${photo.id}?view=${isPlace ? "place" : "milestone"}&group=${id}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img loading="lazy" src={`/api/photos/${photo.id}`} alt={photo.caption || memory.title} />
         </Link>
         <figcaption>

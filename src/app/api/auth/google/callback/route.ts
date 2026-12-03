@@ -1,11 +1,10 @@
+import { getCookie, isSecure, redirect, setCookie } from "@/lib/http";
 import { timingSafeEqual } from "node:crypto";
-import { NextRequest, NextResponse } from "next/server";
 
 import { query } from "@/lib/db";
 import { createUserSession, safeReturnTo, userCookie } from "@/lib/user-auth";
 import { OAUTH_STATE_COOKIE, googleOAuthCallbackUrl, googleOAuthOrigin, isValidGoogleIdentity, type GoogleTokenInfo } from "@/lib/google-auth";
 
-export const dynamic = "force-dynamic";
 
 function equalState(a?: string, b?: string) {
   if (!a || !b) return false;
@@ -14,29 +13,29 @@ function equalState(a?: string, b?: string) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-function loginRedirect(request: NextRequest, error: string) {
-  const url = new URL("/dang-nhap", googleOAuthOrigin(request.nextUrl.origin));
+function loginRedirect(request: Request, error: string) {
+  const url = new URL("/dang-nhap", googleOAuthOrigin(new URL(request.url).origin));
   url.searchParams.set("error", error);
-  const response = NextResponse.redirect(url);
-  response.cookies.set(OAUTH_STATE_COOKIE, "", { path: "/", maxAge: 0 });
+  const response = redirect(url);
+  setCookie(response, OAUTH_STATE_COOKIE, "", { path: "/", maxAge: 0 });
   return response;
 }
 
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   if (!clientId || !clientSecret) return loginRedirect(request, "not_configured");
 
-  const code = request.nextUrl.searchParams.get("code");
-  const state = request.nextUrl.searchParams.get("state");
-  const providerError = request.nextUrl.searchParams.get("error");
+  const code = new URL(request.url).searchParams.get("code");
+  const state = new URL(request.url).searchParams.get("state");
+  const providerError = new URL(request.url).searchParams.get("error");
   if (providerError) return loginRedirect(request, "cancelled");
   if (!code || !state) return loginRedirect(request, "invalid_callback");
 
   let savedState = "";
   let returnTo = "/tai-khoan";
   try {
-    const cookie = request.cookies.get(OAUTH_STATE_COOKIE)?.value;
+    const cookie = getCookie(request, OAUTH_STATE_COOKIE);
     const parsed = cookie ? JSON.parse(Buffer.from(cookie, "base64url").toString("utf8")) : null;
     savedState = typeof parsed?.state === "string" ? parsed.state : "";
     returnTo = safeReturnTo(typeof parsed?.returnTo === "string" ? parsed.returnTo : null);
@@ -45,7 +44,7 @@ export async function GET(request: NextRequest) {
   }
   if (!equalState(state, savedState)) return loginRedirect(request, "invalid_state");
 
-  const redirectUri = googleOAuthCallbackUrl(request.nextUrl.origin);
+  const redirectUri = googleOAuthCallbackUrl(new URL(request.url).origin);
 
   try {
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
@@ -93,11 +92,11 @@ export async function GET(request: NextRequest) {
     const status=String(row.family_access_status);
     if (status !== "approved") {
       const response=loginRedirect(request,status === "blocked"?"blocked":status === "rejected"?"rejected":"pending");
-      response.cookies.set(userCookie.name,"",{path:"/",maxAge:0,httpOnly:true,sameSite:"lax"});
+      setCookie(response, userCookie.name,"",{path:"/",maxAge:0,httpOnly:true,sameSite:"lax"});
       return response;
     }
-    const response = NextResponse.redirect(new URL(returnTo, googleOAuthOrigin(request.nextUrl.origin)));
-    response.cookies.set(
+    const response = redirect(new URL(returnTo, googleOAuthOrigin(new URL(request.url).origin)));
+    setCookie(response,
       userCookie.name,
       createUserSession({
         id: String(row.id),
@@ -108,12 +107,12 @@ export async function GET(request: NextRequest) {
       {
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: isSecure(request),
         path: "/",
         maxAge: userCookie.maxAge,
       },
     );
-    response.cookies.set(OAUTH_STATE_COOKIE, "", { path: "/", maxAge: 0 });
+    setCookie(response, OAUTH_STATE_COOKIE, "", { path: "/", maxAge: 0 });
     return response;
   } catch (error) {
     console.error("Google OAuth callback failed", error instanceof Error ? error.name : "UnknownError");

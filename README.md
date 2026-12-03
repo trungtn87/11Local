@@ -1,6 +1,6 @@
 # Gia đình Gấu
 
-Đợt chuyển sang Cloudflare dùng [kiến trúc Workers, D1 và R2](CLOUDFLARE_ARCHITECTURE.md) và [quy trình triển khai Cloudflare](CLOUDFLARE_DEPLOYMENT.md). Các hướng dẫn PostgreSQL và Nhân Hòa bên dưới là tham chiếu cho hệ thống nguồn trong thời gian đối soát và nghiệm thu.
+Ứng dụng dùng React/Vite trên Cloudflare Static Assets, Workers API, D1 và R2. Build với `npm ci` và `npm run build`. Để chạy local, áp schema vào D1 local bằng `npx wrangler d1 migrations apply DB --local` rồi `npm run dev`. Xem [kiến trúc](CLOUDFLARE_ARCHITECTURE.md) và [triển khai Cloudflare](CLOUDFLARE_DEPLOYMENT.md). Các hướng dẫn Next.js, PostgreSQL và Nhân Hòa bên dưới mô tả hệ thống nguồn.
 
 Nơi lưu giữ những năm tháng yêu thương của Gấu và gia đình.
 

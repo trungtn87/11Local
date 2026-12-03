@@ -1,0 +1,14 @@
+/ /index.html 200
+/album /index.html 200
+/album/:id /index.html 200
+/anh/:id /index.html 200
+/ban-do /index.html 200
+/dong-thoi-gian /index.html 200
+/ky-niem/dia-diem/:id /index.html 200
+/ky-niem/thoi-gian/:id /index.html 200
+/dong-gop /index.html 200
+/dang-nhap /index.html 200
+/tai-khoan /index.html 200
+/admin /index.html 200
+/chinh-sach-bao-mat /index.html 200
+/dieu-khoan-su-dung /index.html 200

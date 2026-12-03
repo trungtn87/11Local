@@ -4,7 +4,13 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api", "/api/*", "/map", "/map/", "/robots.txt", "/sitemap.xml"]
+  },
   "observability": {
     "enabled": true,
     "logs": { "invocation_logs": false, "head_sampling_rate": 0.1 }

@@ -1,7 +1,5 @@
-"use client";
-
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {ContributionPinPicker,type MemoryPin} from "./contribution-pin-picker";
 import styles from "./upload-form.module.css";
 import { preparePhoto } from "@/lib/prepare-photo";
@@ -191,7 +189,6 @@ export function UploadForm({albums,places,milestones,selected}:{
       <p className={styles.helper}>Mỗi ảnh được gửi riêng; có thể thử lại các ảnh lỗi mà không tải lại ảnh đã đăng.</p>
       {progress&&<div className={styles.uploadProgress} role="status" aria-live="polite"><p>Đã xử lý {progress.processed}/{progress.total} ảnh · Thành công {progress.uploaded}</p><progress value={progress.processed} max={progress.total}/></div>}
       {previews.length>0&&<div className={styles.previews}>{previews.map((preview,i)=><div className={styles.preview} key={preview.url}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img loading="lazy" src={preview.url} alt={`Ảnh xem trước ${i+1}`}/>
         <small title={preview.name}>{preview.name}</small>
         <label className="field">Tên ảnh<input maxLength={150} disabled={busy} value={preview.title} onChange={e=>setPreviews(items=>items.map((item,j)=>j===i?{...item,title:e.target.value}:item))}/></label>

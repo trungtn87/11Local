@@ -1,21 +1,13 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
-
-declare global {
-  interface CloudflareEnv {
-    DB: D1Database;
-    PHOTOS: R2Bucket;
-  }
-}
+import { env } from "cloudflare:workers";
 
 type Value = string | number | boolean | null;
 
 export function db() {
-  return getCloudflareContext().env.DB;
+  return env.DB;
 }
 
 export function photoBucket() {
-  return getCloudflareContext().env.PHOTOS;
+  return env.PHOTOS;
 }
 
 export function statement(sql: string, values: Value[] = []) {

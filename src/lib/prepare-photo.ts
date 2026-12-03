@@ -1,4 +1,4 @@
-import { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE } from "./photo-webp";
+import { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE, stripWebpMetadata } from "./photo-webp";
 
 export async function preparePhoto(file: File) {
   if (!file.size || file.size > PHOTO_MAX_BYTES) throw new Error("Chọn ảnh tối đa 20MB.");
@@ -13,7 +13,7 @@ export async function preparePhoto(file: File) {
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", 0.82));
     if (blob?.type !== "image/webp") throw new Error("Trình duyệt không hỗ trợ xuất ảnh WebP.");
-    return blob;
+    return new Blob([stripWebpMetadata(await blob.arrayBuffer())], { type: "image/webp" });
   } finally {
     image.close();
   }

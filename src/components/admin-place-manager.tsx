@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Archive, Eye, EyeOff, MapPin, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
 import { ContributionPinPicker, type MemoryPin } from "@/components/contribution-pin-picker";

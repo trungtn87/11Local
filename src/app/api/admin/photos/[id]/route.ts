@@ -1,14 +1,13 @@
-import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin-auth";
 import { photoBucket, query, statement } from "@/lib/db";
 
-export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdmin())) {
-    return NextResponse.json({ error: "Không có quyền" }, { status: 401 });
+export async function DELETE(request: Request, params: { id: string }) {
+  if (!(isAdmin(request))) {
+    return Response.json({ error: "Không có quyền" }, { status: 401 });
   }
-  const { id } = await params;
+  const { id } = params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) {
-    return NextResponse.json({ error: "Ảnh không hợp lệ" }, { status: 400 });
+    return Response.json({ error: "Ảnh không hợp lệ" }, { status: 400 });
   }
   try {
     const [photo] = await query<{ object_key: string }>(
@@ -26,9 +25,9 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
       }
     }
     return photo
-      ? NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } })
-      : NextResponse.json({ error: "Không tìm thấy ảnh" }, { status: 404 });
+      ? Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } })
+      : Response.json({ error: "Không tìm thấy ảnh" }, { status: 404 });
   } catch {
-    return NextResponse.json({ error: "Không thể xóa ảnh" }, { status: 500 });
+    return Response.json({ error: "Không thể xóa ảnh" }, { status: 500 });
   }
 }

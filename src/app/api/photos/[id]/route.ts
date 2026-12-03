@@ -3,13 +3,11 @@ import { getCurrentUser } from "@/lib/user-auth";
 import { isAdmin } from "@/lib/admin-auth";
 import { matchesPhotoEtag, photoEtag } from "@/lib/photo-http-cache";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 const missing = () => new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export async function GET(request: Request, params: { id: string }) {
+  const { id } = params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return missing();
   const rows = await query<{
     mime: string; status: string; uploaded_by: string; archived_at: string | null;
@@ -24,8 +22,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const photo = rows[0];
   const isPublic = photo.status === "approved" && !photo.archived_at;
   if (!isPublic) {
-    const user = await getCurrentUser();
-    if (!(await isAdmin()) && user?.id !== photo.uploaded_by) return missing();
+    const user = await getCurrentUser(request);
+    if (!(isAdmin(request)) && user?.id !== photo.uploaded_by) return missing();
   }
 
   const headers: Record<string, string> = {

@@ -1,16 +1,15 @@
-import Link from "next/link";
-import { albums } from "@/lib/family";
+import Link from "@/components/link";
+import { useLoaderData, useSearchParams } from "react-router-dom";
+import type { Album } from "@/lib/family";
 import { GauEmptyMascot } from "@/components/gau-mascot";
 
-export const dynamic = "force-dynamic";
+
 export const metadata = { title: "Album của Gấu | Gia đình Gấu" };
 
-export default async function Albums({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
-  const [items, query] = await Promise.all([albums(), searchParams]);
+export default function Albums() {
+  const items = useLoaderData() as Album[];
+  const [params] = useSearchParams();
+  const query = { q: params.get("q") };
   const q = (query.q || "").trim().toLowerCase();
   const filtered = q
     ? items.filter(

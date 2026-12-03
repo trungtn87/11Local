@@ -18,8 +18,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm run check
       - run: node --test scripts/cloudflare-data.test.mjs
       - run: npx wrangler d1 migrations apply DB --local
       - run: npx wrangler deploy --dry-run
-      - run: node scripts/check-ssr-html.mjs
+      - run: node scripts/check-workers.mjs

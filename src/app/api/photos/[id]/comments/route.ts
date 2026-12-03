@@ -1,11 +1,10 @@
-import {NextResponse} from "next/server";
 import { query } from "@/lib/db";
 import {getCurrentUser} from "@/lib/user-auth";
 import {isUuid} from "@/lib/family-contribution";
 
-const fail=(error:string,status:number)=>NextResponse.json({error},{status,headers:{"Cache-Control":"no-store"}});
-export async function GET(_request:Request,{params}:{params:Promise<{id:string}>}) {
-  const {id}=await params;
+const fail=(error:string,status:number)=>Response.json({error},{status,headers:{"Cache-Control":"no-store"}});
+export async function GET(request:Request, params: {id:string}) {
+  const {id}=params;
   if(!isUuid(id))return fail("Ảnh không hợp lệ",400);
   const photos=await query("SELECT p.id FROM family_photos p JOIN family_albums a ON a.id=p.album_id WHERE p.id=?1 AND p.status='approved' AND a.archived_at IS NULL",[id]);
   if(!photos.length)return fail("Không tìm thấy ảnh",404);
@@ -15,12 +14,12 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
        FROM family_photo_comments c LEFT JOIN users u ON u.id=c.user_id
        WHERE c.photo_id=?1 ORDER BY c.created_at ASC,c.id ASC LIMIT 500`,[id]
   );
-  return NextResponse.json({comments:rows},{headers:{"Cache-Control":"no-store"}});
+  return Response.json({comments:rows},{headers:{"Cache-Control":"no-store"}});
 }
-export async function POST(request:Request,{params}:{params:Promise<{id:string}>}) {
-  const user=await getCurrentUser();
+export async function POST(request:Request, params: {id:string}) {
+  const user=await getCurrentUser(request);
   if(!user)return fail("Cần tài khoản Google được duyệt để bình luận",401);
-  const {id}=await params;
+  const {id}=params;
   if(!isUuid(id))return fail("Ảnh không hợp lệ",400);
   let data:unknown;
   try{data=await request.json();}catch{return fail("Dữ liệu không hợp lệ",400);}
@@ -35,5 +34,5 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
        RETURNING id,body,created_at`,[id,user.id,body]
   );
   if(!rows.length)return fail("Không tìm thấy ảnh",404);
-  return NextResponse.json({comment:{...rows[0],author_id:user.id,author_name:user.name}},{status:201,headers:{"Cache-Control":"no-store"}});
+  return Response.json({comment:{...rows[0],author_id:user.id,author_name:user.name}},{status:201,headers:{"Cache-Control":"no-store"}});
 }

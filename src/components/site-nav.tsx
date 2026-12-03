@@ -1,7 +1,5 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "@/components/link";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { GauLogoMark } from "@/components/gau-mascot";
 
@@ -14,8 +12,8 @@ const DESKTOP_NAV = [
 ] as const;
 
 export function SiteNav() {
-  const pathname = usePathname() || "/";
-  const router = useRouter();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -29,9 +27,9 @@ export function SiteNav() {
     const q = searchQuery.trim();
     setSearchOpen(false);
     if (q) {
-      router.push(`/album?q=${encodeURIComponent(q)}`);
+      navigate(`/album?q=${encodeURIComponent(q)}`);
     } else {
-      router.push("/album");
+      navigate("/album");
     }
   }
 
@@ -54,7 +52,6 @@ export function SiteNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={item.href === "/" || item.href === "/album" || item.href === "/dong-thoi-gian" ? true : undefined}
                 className={isActive(item.href) ? "site-link active" : "site-link"}
               >
                 {item.label}
@@ -133,7 +130,6 @@ export function SiteNav() {
       <nav className="mobile-nav" aria-label="Điều hướng di động">
         <Link
           href="/"
-          prefetch={true}
           className={isActive("/") ? "mobile-nav-item active" : "mobile-nav-item"}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -145,7 +141,6 @@ export function SiteNav() {
 
         <Link
           href="/album"
-          prefetch={true}
           className={isActive("/album") ? "mobile-nav-item active" : "mobile-nav-item"}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -170,7 +165,6 @@ export function SiteNav() {
 
         <Link
           href="/dong-thoi-gian"
-          prefetch={true}
           className={isActive("/dong-thoi-gian") ? "mobile-nav-item active" : "mobile-nav-item"}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

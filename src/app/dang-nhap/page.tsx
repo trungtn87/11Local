@@ -1,10 +1,12 @@
-import Link from "next/link";
+import Link from "@/components/link";
+import { useSearchParams } from "react-router-dom";
 import { GauEmptyMascot } from "@/components/gau-mascot";
 
 export const metadata = { title: "Đăng nhập | Gia đình Gấu" };
 
-export default async function Login({searchParams}:{searchParams:Promise<{error?:string}>}) {
-  const {error}=await searchParams;
+export default function Login() {
+  const [params] = useSearchParams();
+  const error = params.get("error");
   const messages: Record<string, string> = {
     pending: "Tài khoản Google của bạn đã được ghi nhận và đang chờ Admin duyệt. Sau khi được duyệt, hãy đăng nhập lại.",
     rejected: "Yêu cầu tham gia đã bị từ chối. Vui lòng liên hệ quản trị viên gia đình.",

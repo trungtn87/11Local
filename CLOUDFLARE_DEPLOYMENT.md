@@ -10,6 +10,8 @@ Tạo D1 và R2 Standard `gaufamily-staging`, để bucket private, tắt public
 
 ## Production và rollback
 
+Bản SPA không đổi schema. Production ban đầu dùng D1/R2 đã đối soát, với `GAUFAMILY_PROMOTE_STAGING=true`, ID D1 đã chuyển dữ liệu và `GAUFAMILY_SITE_URL=https://gaufamily.io.vn`. Worker được giữ cùng tên để dùng lại OAuth và session secrets đã cấu hình. Tên miền chính phục vụ Static Assets với API trên cùng origin. Worker chuyển hướng www dùng config `wrangler.www.json`. Chỉ bật bước migration trong workflow khi có migration schema đã được duyệt.
+
 1. Sau nghiệm thu staging, xác nhận lại đóng băng ghi nguồn, sao lưu cuối, checksum và đủ quyền triển khai. Tạo tài nguyên production mới, áp migration, nhập và đối soát dữ liệu trước khi phục vụ.
 2. Thêm Free zone `gaufamily.io.vn`. Xuất danh sách DNS từ nhà đăng ký, đối chiếu đầy đủ A/AAAA, CNAME, MX, TXT và xác nhận DNSSEC theo cài đặt thật trước khi đổi nameserver. Gắn custom domain apex và www. Worker chuyển www về apex qua HTTPS và giữ path/query.
 3. Cấu hình Worker secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `USER_SESSION_SECRET`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`. Callback production giữ nguyên `https://gaufamily.io.vn/api/auth/google/callback`.

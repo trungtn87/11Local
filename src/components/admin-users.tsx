@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Clock3, LockKeyhole, RefreshCw, Search, ShieldCheck, UserRoundX, UsersRound } from "lucide-react";
 

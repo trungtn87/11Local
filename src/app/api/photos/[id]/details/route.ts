@@ -1,15 +1,14 @@
-import {NextResponse} from "next/server";
 import { query } from "@/lib/db";
 import {getCurrentUser} from "@/lib/user-auth";
 import {isAdmin} from "@/lib/admin-auth";
 import {isUuid} from "@/lib/family-contribution";
 
-const fail=(error:string,status:number)=>NextResponse.json({error},{status:status,headers:{"Cache-Control":"no-store"}});
-export async function PATCH(request:Request,{params}:{params:Promise<{id:string}>}) {
-  const {id}=await params;
+const fail=(error:string,status:number)=>Response.json({error},{status:status,headers:{"Cache-Control":"no-store"}});
+export async function PATCH(request:Request, params: {id:string}) {
+  const {id}=params;
   if(!isUuid(id))return fail("Ảnh không hợp lệ",400);
-  const user=await getCurrentUser();
-  const admin=await isAdmin();
+  const user=await getCurrentUser(request);
+  const admin=isAdmin(request);
   if(!user&&!admin)return fail("Bạn cần đăng nhập để sửa ảnh",401);
   let input:unknown;
   try {input=await request.json();} catch {return fail("Dữ liệu không hợp lệ",400);}
@@ -25,6 +24,6 @@ export async function PATCH(request:Request,{params}:{params:Promise<{id:string}
     );
     if(!rows.length)return fail("Không tìm thấy ảnh hoặc không có quyền sửa",404);
 
-    return NextResponse.json({ok:true,title,caption},{headers:{"Cache-Control":"no-store"}});
+    return Response.json({ok:true,title,caption},{headers:{"Cache-Control":"no-store"}});
   }catch{return fail("Không thể cập nhật ảnh",500);}
 }

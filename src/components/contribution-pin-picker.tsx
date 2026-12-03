@@ -1,5 +1,3 @@
-"use client";
-
 import {useEffect,useState} from "react";
 import {Marker,type Map as MapType} from "maplibre-gl";
 import {MapCanvas} from "@/features/map/map-canvas";

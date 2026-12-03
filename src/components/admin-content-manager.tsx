@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Album, Archive, CalendarDays, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 

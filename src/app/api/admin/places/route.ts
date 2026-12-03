@@ -1,12 +1,9 @@
-import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin-auth";
 import { db, query, statement } from "@/lib/db";
 import { isUuid } from "@/lib/family-contribution";
 import { parseMapPlace, type MapPlaceInput } from "@/lib/map-place";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-const fail = (error: string, status = 400) => NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+const fail = (error: string, status = 400) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 
 async function inputBody(request: Request) {
   if (!(request.headers.get("content-type") || "").startsWith("application/json")) return null;
@@ -15,8 +12,8 @@ async function inputBody(request: Request) {
   return input && typeof input === "object" && !Array.isArray(input) ? input as Record<string, unknown> : null;
 }
 
-export async function GET() {
-  if (!(await isAdmin())) return fail("Không có quyền quản trị", 401);
+export async function GET(request: Request) {
+  if (!(isAdmin(request))) return fail("Không có quyền quản trị", 401);
   try {
     const [places, albums] = await Promise.all([
       query(`SELECT p.id,p.title,p.description,p.address,p.latitude,p.longitude,p.category,p.kind,
@@ -26,7 +23,7 @@ export async function GET() {
         FROM family_places p ORDER BY p.created_at DESC LIMIT 2000`),
       query("SELECT id,title FROM family_albums WHERE archived_at IS NULL ORDER BY created_at DESC LIMIT 1000"),
     ]);
-    return NextResponse.json({ places: places.map(place => ({ ...place, visibility: Boolean(place.visibility), album_ids: JSON.parse(String(place.album_ids)) })), albums }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ places: places.map(place => ({ ...place, visibility: Boolean(place.visibility), album_ids: JSON.parse(String(place.album_ids)) })), albums }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail("Không tải được địa điểm. Vui lòng thử lại.", 500);
   }
@@ -46,7 +43,7 @@ function replaceAlbums(id: string, data: MapPlaceInput) {
 }
 
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return fail("Không có quyền quản trị", 401);
+  if (!(isAdmin(request))) return fail("Không có quyền quản trị", 401);
   const body = await inputBody(request);
   if (!body) return fail("Yêu cầu không hợp lệ");
   const parsed = parseMapPlace(body);
@@ -63,14 +60,14 @@ export async function POST(request: Request) {
       ),
       ...replaceAlbums(id, data),
     ]);
-    return NextResponse.json({ ok: true, id }, { status: 201 });
+    return Response.json({ ok: true, id }, { status: 201 });
   } catch {
     return fail("Không thể thêm địa điểm. Kiểm tra album liên quan.", 400);
   }
 }
 
 export async function PATCH(request: Request) {
-  if (!(await isAdmin())) return fail("Không có quyền quản trị", 401);
+  if (!(isAdmin(request))) return fail("Không có quyền quản trị", 401);
   const body = await inputBody(request);
   if (!body || !isUuid(body.id)) return fail("ID địa điểm không hợp lệ");
   const id = body.id;
@@ -78,7 +75,7 @@ export async function PATCH(request: Request) {
     try {
       const rows = await query("UPDATE family_places SET archived_at=NULL WHERE id=?1 RETURNING id", [id]);
 
-      return rows.length ? NextResponse.json({ ok: true }) : fail("Không tìm thấy địa điểm", 404);
+      return rows.length ? Response.json({ ok: true }) : fail("Không tìm thấy địa điểm", 404);
     } catch {
       return fail("Không thể khôi phục địa điểm", 500);
     }
@@ -97,14 +94,14 @@ export async function PATCH(request: Request) {
       ),
       ...replaceAlbums(id, data),
     ]);
-    return updated.results.length ? NextResponse.json({ ok: true }) : fail("Không tìm thấy địa điểm", 404);
+    return updated.results.length ? Response.json({ ok: true }) : fail("Không tìm thấy địa điểm", 404);
   } catch {
     return fail("Không thể cập nhật địa điểm. Kiểm tra album liên quan.", 400);
   }
 }
 
 export async function DELETE(request: Request) {
-  if (!(await isAdmin())) return fail("Không có quyền quản trị", 401);
+  if (!(isAdmin(request))) return fail("Không có quyền quản trị", 401);
   const body = await inputBody(request);
   if (!body || !isUuid(body.id)) return fail("ID địa điểm không hợp lệ");
   try {
@@ -113,7 +110,7 @@ export async function DELETE(request: Request) {
       "UPDATE family_places SET archived_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),visibility=0 WHERE id=?1 AND archived_at IS NULL RETURNING id",
       [body.id]);
 
-    return rows.length ? NextResponse.json({ ok: true }) : fail("Không tìm thấy địa điểm", 404);
+    return rows.length ? Response.json({ ok: true }) : fail("Không tìm thấy địa điểm", 404);
   } catch {
     return fail("Không thể lưu trữ địa điểm", 500);
   }

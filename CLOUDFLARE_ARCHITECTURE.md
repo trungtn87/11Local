@@ -1,6 +1,6 @@
 # Kiến trúc Cloudflare của Gia Đình Gấu
 
-Worker phục vụ Next.js App Router, API hiện có và tài nguyên tĩnh. Staging dùng OpenNext 1.20.19 với Next.js 16.4.5 vì giữ App Router, route handlers và SSR với thay đổi nhỏ. Đã build và chạy thử vinext 1.4.7 trong Worker riêng sau khi nâng React và React DOM từ 19.3.0 lên 19.3.1. Check tương thích đạt 97%, smoke test chỉ đọc đạt. Cả hai bản có đỉnh CPU vượt mục tiêu Workers Free, vì vậy quyết định adapter production còn mở. [Cloudflare Next.js](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/)
+React SPA build bằng Vite. Workers Static Assets phục vụ HTML, CSS, JavaScript và đường dẫn mở trực tiếp. Điều hướng và hiển thị giao diện diễn ra trong trình duyệt. Worker nhỏ xử lý API, Google OAuth, session, D1, R2, health và đường dẫn tương thích. Hai bản SSR trước đó (OpenNext và vinext) có P99 CPU vượt mục tiêu Free. [Cloudflare Static Assets](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)
 
 D1 lưu UUID dạng text, ngày dưới dạng ISO, boolean thành 0/1, khoá ngoại và ràng buộc duy nhất. Các lượt đóng góp dùng D1 batch để giữ quan hệ và idempotency. Worker kiểm tra quyền đang hiệu lực từ D1, kể cả với session đã cấp trước đó.
 

@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { db, photoBucket, query, statement } from "@/lib/db";
 import { isUuid, optionalDate } from "@/lib/family-contribution";
@@ -6,18 +5,32 @@ import { PHOTO_MAX_BYTES, webpDimensions } from "@/lib/photo-webp";
 
 const maxBody = PHOTO_MAX_BYTES + 64 * 1024;
 const headers = { "Cache-Control": "no-store" };
-const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers });
-const success = (id: string) => NextResponse.json({ ok: true, id, status: "approved" }, { status: 201, headers });
+const fail = (error: string, status: number) => Response.json({ error }, { status, headers });
+const success = (id: string) => Response.json({ ok: true, id, status: "approved" }, { status: 201, headers });
 
 async function photoForm(request: Request, contentType: string) {
+  // HTTP framing enforces the declared length. For streamed requests without
+  // a length, apply the same bound before handing bytes to the multipart parser.
+  if (request.headers.has("content-length") || !request.body) return request.formData();
+  const reader = request.body.getReader();
+  const chunks = [];
   let total = 0;
-  const body = request.body?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      total += chunk.byteLength;
-      if (total > maxBody) throw new RangeError("Photo request is too large");
-      controller.enqueue(chunk);
-    },
-  }));
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBody) {
+      await reader.cancel();
+      throw new RangeError("Photo request is too large");
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   return new Response(body, { headers: { "Content-Type": contentType } }).formData();
 }
 
@@ -30,7 +43,7 @@ type Upload = {
 };
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
+  const user = await getCurrentUser(request);
   if (!user) return fail("Tài khoản Google cần được Admin duyệt", 401);
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.startsWith("multipart/form-data")) return fail("Định dạng không hợp lệ", 415);

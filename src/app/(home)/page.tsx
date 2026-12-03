@@ -1,21 +1,13 @@
-import Link from "next/link";
-import { randomInt } from "node:crypto";
-import { albums } from "@/lib/family";
+import Link from "@/components/link";
+import { useLoaderData } from "react-router-dom";
+import type { homeData } from "@/site-data";
 import { GauEmptyMascot } from "@/components/gau-mascot";
 import "./home-refresh.css";
 
-export const dynamic = "force-dynamic";
 
-export default async function Home() {
-  const albumItems = await albums();
-  // A fresh set on each request, without a client timer or external image provider.
-  // Only published album covers are eligible for the collage.
-  const photoAlbums = albumItems.filter((album) => Boolean(album.cover_id));
-  for (let i = photoAlbums.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [photoAlbums[i], photoAlbums[j]] = [photoAlbums[j], photoAlbums[i]];
-  }
-  const heroAlbums = photoAlbums.slice(0, 3);
+
+export default function Home() {
+  const { albumItems, heroAlbums } = useLoaderData() as ReturnType<typeof homeData>;
 
   return (
     <main className="wrap home-wrap">

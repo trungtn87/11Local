@@ -12,6 +12,6 @@ Trạng thái **PARTIAL**, ngày 03/12/2026. Baseline `c4891fa05eda5660edc5a4fd9
 - Đối soát staging đạt toàn bộ dữ liệu của 8 bảng và 408/408 SHA-256 ảnh.
 - Xuất bản sao staging ra ngoài Cloudflare, phục hồi vào D1 và R2 Standard riêng `gaufamily-staging-restore`. Đọc lại toàn bộ bảng và ảnh để xác minh bản phục hồi.
 - DNS ban đầu dùng `ns1.zonedns.vn` đến `ns4.zonedns.vn` và apex trả `103.159.50.23`. Kiểm tra lại ngày 03/12/2026 qua DNS-over-HTTPS trả nameserver `salvador.ns.cloudflare.com` và `summer.ns.cloudflare.com`. Cloudflare báo zone Active. Production vẫn chờ gắn Worker và nghiệm thu.
-- OpenNext và vinext đều chạy được bản đọc trên Cloudflare. Mẫu đo P99 CPU vượt 10 ms ở cả hai. Google OAuth thật, trình duyệt trên thiết bị thật, đối chiếu toàn bộ DNS và workflow deploy từ GitHub là các mục chờ xác minh.
+- OpenNext và vinext đều chạy được bản đọc trên Cloudflare, với P99 CPU trên 10 ms. Bản tiếp theo dùng React/Vite trên Static Assets và API Worker gốc, cùng schema và object key.
 
 Theo dõi số liệu riêng tại [đối soát](DATA_RECONCILIATION.md) và kết quả theo luồng tại [nghiệm thu](ACCEPTANCE_REPORT.md).
