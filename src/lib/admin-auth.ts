@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { getCookie } from "./http";
 
 const COOKIE_NAME = "11local_admin";
 const MAX_AGE_SECONDS = 8 * 60 * 60;
@@ -41,8 +41,8 @@ export function verifyAdminSession(token?: string) {
   } catch { return false; }
 }
 
-export async function isAdmin() {
-  return verifyAdminSession((await cookies()).get(COOKIE_NAME)?.value);
+export function isAdmin(request: Request) {
+  return verifyAdminSession(getCookie(request, COOKIE_NAME));
 }
 
 export const adminCookie = { name: COOKIE_NAME, maxAge: MAX_AGE_SECONDS };

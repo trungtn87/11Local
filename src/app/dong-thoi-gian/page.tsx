@@ -1,13 +1,14 @@
-import Link from "next/link";
-import { milestones } from "@/lib/family";
+import Link from "@/components/link";
+import { useLoaderData } from "react-router-dom";
+import type { Milestone } from "@/lib/family";
 import { formatTimelineDate, groupMilestones } from "@/lib/family-timeline";
 import { GauEmptyMascot } from "@/components/gau-mascot";
 
-export const dynamic = "force-dynamic";
+
 export const metadata = { title: "Cây thời gian của Gấu | Gia đình Gấu" };
 
-export default async function Timeline() {
-  const years = groupMilestones(await milestones());
+export default function Timeline() {
+  const years = groupMilestones(useLoaderData() as Milestone[]);
 
   return (
     <main className="wrap">

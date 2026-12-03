@@ -6,5 +6,5 @@ export const CAO_BANG_CAMERA = {
 } as const;
 
 export const MAP_STYLE_URL =
-  process.env.NEXT_PUBLIC_MAP_STYLE_URL ??
+  import.meta.env?.NEXT_PUBLIC_MAP_STYLE_URL ??
   "https://tiles.openfreemap.org/styles/bright";

@@ -1,14 +1,12 @@
-"use client";
-
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import Link from "next/link";
-import {useRouter} from "next/navigation";
+import Link from "@/components/link";
+import { useNavigate } from "react-router-dom";
 import {horizontalSwipe} from "@/lib/photo-navigation";
 import styles from "./photo-details.module.css";
 
 type Comment = {id:string;body:string;created_at:string;author_id:string;author_name:string};
 export function PhotoDetails({id,title:initialTitle,caption:initialCaption,canEdit,canComment,userId,admin,backHref,backLabel,position,total,previousHref,nextHref,uploaderName,takenOn,placeTitle,milestoneTitle}:{id:string;title:string;caption:string;canEdit:boolean;canComment:boolean;userId:string|null;admin:boolean;backHref:string;backLabel:string;position:number;total:number;previousHref:string|null;nextHref:string|null;uploaderName:string;takenOn:string|null;placeTitle:string|null;milestoneTitle:string|null}) {
-  const router=useRouter();
+  const navigate=useNavigate();
   const touchStart=useRef<{x:number;y:number}|null>(null);
   const [title,setTitle]=useState(initialTitle),[caption,setCaption]=useState(initialCaption);
   const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false);
@@ -30,11 +28,11 @@ export function PhotoDetails({id,title:initialTitle,caption:initialCaption,canEd
       const target=event.target as HTMLElement|null;
       if(target?.isContentEditable||target?.closest("input, textarea, select, [contenteditable='true']"))return;
       const href=event.key==="ArrowLeft"?previousHref:event.key==="ArrowRight"?nextHref:null;
-      if(href){event.preventDefault();router.push(href,{scroll:false});}
+      if(href){event.preventDefault();navigate(href,{preventScrollReset:true});}
     }
     window.addEventListener("keydown",onKeyDown);
     return ()=>window.removeEventListener("keydown",onKeyDown);
-  },[previousHref,nextHref,router]);
+  },[previousHref,nextHref,navigate]);
   async function save(event:FormEvent) {
     event.preventDefault();setSaving(true);setError("");
     try {
@@ -77,13 +75,12 @@ export function PhotoDetails({id,title:initialTitle,caption:initialCaption,canEd
         if(!start||!end)return;
         const direction=horizontalSwipe(start,{x:end.clientX,y:end.clientY});
         const href=direction==="previous"?previousHref:direction==="next"?nextHref:null;
-        if(href)router.push(href,{scroll:false});
+        if(href)navigate(href,{preventScrollReset:true});
       }}
       onTouchCancel={()=>{touchStart.current=null;}}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`/api/photos/${id}`} alt={title||"Ảnh kỷ niệm"} draggable={false}/>
-      {previousHref&&<Link className={styles.previous} href={previousHref} scroll={false} prefetch={false} aria-label="Xem ảnh trước">‹</Link>}
-      {nextHref&&<Link className={styles.next} href={nextHref} scroll={false} prefetch={false} aria-label="Xem ảnh tiếp theo">›</Link>}
+      {previousHref&&<Link className={styles.previous} href={previousHref} scroll={false} aria-label="Xem ảnh trước">‹</Link>}
+      {nextHref&&<Link className={styles.next} href={nextHref} scroll={false} aria-label="Xem ảnh tiếp theo">›</Link>}
     </div>
     <div className={styles.counter} aria-live="polite">
       <strong>Ảnh {position} / {total}</strong>

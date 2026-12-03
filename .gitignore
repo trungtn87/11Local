@@ -15,10 +15,20 @@
 
 # next.js
 /.next/
+/.open-next/
+/.wrangler/
+/.dev.vars*
+/wrangler.deployment.json
+/wrangler.benchmark.json
+/wrangler.www.json
+__pycache__/
 /out/
 
 # production
 /build
+/dist/
+/playwright-report/
+/test-results/
 
 # misc
 .DS_Store

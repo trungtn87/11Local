@@ -19,7 +19,7 @@ test('Google identity must have matching issuer, audience, verified email and li
 });
 
 test('Google login requires all server configuration', () => {
-  const keys = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'USER_SESSION_SECRET', 'DATABASE_URL'];
+  const keys = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'USER_SESSION_SECRET'];
   const saved = keys.map(key => process.env[key]);
   try {
     keys.forEach(key => { process.env[key] = 'x'.repeat(32); });

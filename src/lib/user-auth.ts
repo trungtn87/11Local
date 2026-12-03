@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { getCookie } from "./http";
 
 const COOKIE_NAME = "11local_user";
 const MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
@@ -63,14 +63,14 @@ export function verifyUserSession(token?: string): SessionUser | null {
   }
 }
 
-export async function getCurrentUser() {
-  const session=verifyUserSession((await cookies()).get(COOKIE_NAME)?.value);
+export async function getCurrentUser(request: Request) {
+  const session=verifyUserSession(getCookie(request, COOKIE_NAME));
   if (!session) return null;
   // Database is authoritative on every request: revoking access invalidates old cookies.
   // Fail closed if migration/database is unavailable.
   try {
-    const { db } = await import("./db");
-    const rows=await db().unsafe("SELECT 1 FROM users WHERE id::text=$1 AND google_sub IS NOT NULL AND family_access_status='approved' LIMIT 1",[session.id]);
+    const { query } = await import("./db");
+    const rows=await query("SELECT 1 FROM users WHERE id=?1 AND google_sub IS NOT NULL AND family_access_status='approved' LIMIT 1",[session.id]);
     return rows.length ? session : null;
   } catch { return null; }
 }

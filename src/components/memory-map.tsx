@@ -1,9 +1,7 @@
-"use client";
-
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { LngLatBounds, Marker, type Map as MapType } from "maplibre-gl";
-import Link from "next/link";
+import Link from "@/components/link";
 import { MapCanvas } from "@/features/map/map-canvas";
 import type { Place } from "@/lib/family";
 
@@ -93,7 +91,6 @@ export function MemoryMap({ places }: { places: Place[] }) {
           {selected.photo_ids.length ? <div className="gau-map-photo-grid">
             {selected.photo_ids.map(id => <Link href={`/anh/${id}?view=place&group=${selected.id}`} key={id}
               aria-label={`Xem ảnh tại ${selected.title}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/photos/${id}`} loading="lazy" alt={`Ảnh kỷ niệm tại ${selected.title}`} />
             </Link>)}
           </div> : <p className="gau-map-no-photos">Chưa có ảnh gắn trực tiếp với địa điểm này.</p>}

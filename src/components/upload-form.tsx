@@ -1,9 +1,8 @@
-"use client";
-
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {ContributionPinPicker,type MemoryPin} from "./contribution-pin-picker";
 import styles from "./upload-form.module.css";
+import { preparePhoto } from "@/lib/prepare-photo";
 
 const MAX_PHOTOS_PER_BATCH=100;
 type Choice = "none"|"existing"|"new";
@@ -31,6 +30,7 @@ export function UploadForm({albums,places,milestones,selected}:{
   const [busy,setBusy]=useState(false),[done,setDone]=useState(false),[message,setMessage]=useState("");
   const [progress,setProgress]=useState<{processed:number;total:number;uploaded:number}|null>(null);
   const requestId=useRef<string|null>(null);
+  const photoRequests=useRef(new WeakMap<File, { id: string; webp?: Blob }>());
   const locked=busy||prepared!==null;
 
   // Manage object URLs from the input event, not from a state-setting effect.
@@ -82,14 +82,18 @@ export function UploadForm({albums,places,milestones,selected}:{
       const failures:string[]=[];
       setProgress({processed:0,total:files.length,uploaded:0});
       for(const [index,file] of files.entries()) {
-        const data=new FormData();
-        data.set("image",file);
-        data.set("album_id",context.album_id);
-        data.set("batch_id",requestId.current!);
-        data.set("caption",previews[index]?.description||caption);
-        data.set("title",previews[index]?.title||file.name.replace(/\.[^.]+$/,""));
-        if(takenOn)data.set("taken_on",takenOn);
         try {
+          const pending = photoRequests.current.get(file) ?? { id: crypto.randomUUID() };
+          photoRequests.current.set(file, pending);
+          pending.webp ??= await preparePhoto(file);
+          const data=new FormData();
+          data.set("image",pending.webp,file.name);
+          data.set("upload_id",pending.id);
+          data.set("album_id",context.album_id);
+          data.set("batch_id",requestId.current!);
+          data.set("caption",previews[index]?.description||caption);
+          data.set("title",previews[index]?.title||file.name.replace(/\.[^.]+$/,""));
+          if(takenOn)data.set("taken_on",takenOn);
           const r=await fetch("/api/photos",{method:"POST",body:data});
           const body=await r.json();
           if(!r.ok)throw new Error(body.error||"Không tải được ảnh");
@@ -185,7 +189,6 @@ export function UploadForm({albums,places,milestones,selected}:{
       <p className={styles.helper}>Mỗi ảnh được gửi riêng; có thể thử lại các ảnh lỗi mà không tải lại ảnh đã đăng.</p>
       {progress&&<div className={styles.uploadProgress} role="status" aria-live="polite"><p>Đã xử lý {progress.processed}/{progress.total} ảnh · Thành công {progress.uploaded}</p><progress value={progress.processed} max={progress.total}/></div>}
       {previews.length>0&&<div className={styles.previews}>{previews.map((preview,i)=><div className={styles.preview} key={preview.url}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img loading="lazy" src={preview.url} alt={`Ảnh xem trước ${i+1}`}/>
         <small title={preview.name}>{preview.name}</small>
         <label className="field">Tên ảnh<input maxLength={150} disabled={busy} value={preview.title} onChange={e=>setPreviews(items=>items.map((item,j)=>j===i?{...item,title:e.target.value}:item))}/></label>

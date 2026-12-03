@@ -1,13 +1,14 @@
-import Link from "next/link";
-import { getCurrentUser } from "@/lib/user-auth";
+import Link from "@/components/link";
+import { useLoaderData } from "react-router-dom";
+import type { SessionUser } from "@/lib/user-auth";
 import { LogoutButton } from "@/components/logout-button";
 import { GauEmptyMascot } from "@/components/gau-mascot";
 
-export const dynamic = "force-dynamic";
+
 export const metadata = { title: "Tài khoản | Gia đình Gấu" };
 
-export default async function Account() {
-  const user = await getCurrentUser();
+export default function Account() {
+  const { user } = useLoaderData() as { user: SessionUser | null };
 
   return (
     <main className="wrap narrow">

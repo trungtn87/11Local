@@ -1,14 +1,13 @@
-import Link from "next/link";
-import {notFound} from "next/navigation";
-import {album} from "@/lib/family";
+import Link from "@/components/link";
+import { useLoaderData } from "react-router-dom";
+import type {album} from "@/lib/family";
 import {GauEmptyMascot} from "@/components/gau-mascot";
 
-export const dynamic="force-dynamic";
 
-export default async function AlbumDetail({params}:{params:Promise<{id:string}>}) {
-  const {id}=await params;
-  const data=await album(id);
-  if(!data)notFound();
+
+export default function AlbumDetail() {
+  const data = useLoaderData() as NonNullable<Awaited<ReturnType<typeof album>>>;
+  const { id } = data;
   return <main className="wrap">
     <div className="page-title">
       <p className="eyebrow"><Link href="/album">← Tất cả album của Gấu</Link></p>
@@ -19,7 +18,6 @@ export default async function AlbumDetail({params}:{params:Promise<{id:string}>}
     </div>
     {data.photos.length>0?<div className="photo-grid">{data.photos.map(p=><figure key={p.id}>
       <Link href={`/anh/${p.id}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img loading="lazy" src={`/api/photos/${p.id}`} alt={p.title||p.caption||data.title}/>
       </Link>
       <figcaption>

@@ -1,12 +1,9 @@
-"use client";
-
-import Link from "next/link";
+import Link from "@/components/link";
 import { GauEmptyMascot } from "@/components/gau-mascot";
 
 export default function ErrorBoundary({
   reset,
 }: {
-  error: Error & { digest?: string };
   reset: () => void;
 }) {
   return (
