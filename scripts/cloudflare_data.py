@@ -221,11 +221,15 @@ def cloud_api(path, *, method="GET", body=None, content_type=None, allow_missing
         time.sleep(2 ** attempt)
 
 
-def cloud_query(sql, params=()):
+def database_path():
     database = os.environ["GAUFAMILY_D1_ID"]
     if str(uuid.UUID(database)) != database:
         raise ValueError("Invalid Cloudflare database identifier")
-    with cloud_api(f"/d1/database/{database}/query", method="POST", content_type="application/json",
+    return f"/d1/database/{database}"
+
+
+def cloud_query(sql, params=()):
+    with cloud_api(database_path() + "/query", method="POST", content_type="application/json",
                    body=canonical({"sql": sql, "params": list(params)})) as response:
         payload = json.load(response)
     if not payload["success"] or any(not item["success"] for item in payload["result"]):
@@ -271,7 +275,16 @@ def object_download(bucket, item, path=None, allow_missing=False):
 
 def context(directory, target):
     manifest = json.loads((directory / "manifest.json").read_bytes())
-    return manifest, target_bucket(target)
+    bucket = target_bucket(target)
+    require_database_name(bucket)
+    return manifest, bucket
+
+
+def require_database_name(expected):
+    with cloud_api(database_path()) as response:
+        payload = json.load(response)
+    if not payload["success"] or payload["result"]["name"] != expected:
+        raise ValueError("D1 and R2 target names must match the requested environment")
 
 
 def target_bucket(target):
@@ -342,6 +355,7 @@ def verify(directory, target):
 
 def backup_objects(directory, target):
     bucket = target_bucket(target)
+    require_database_name(bucket)
     inventory = set()
     cursor = None
     while True:
@@ -362,7 +376,12 @@ def backup_objects(directory, target):
         object_download(bucket, item, object_path(directory, item["key"]))
         objects.append(item)
         inventory.remove(item["key"])
-    write_manifest(directory / "r2-inventory.json", {"photos": objects, "other_keys": sorted(inventory)})
+    manifest = {"photos": objects, "other_keys": sorted(inventory)}
+    database_dump = directory / "d1.sql"
+    if database_dump.is_file():
+        with database_dump.open("rb") as dump:
+            manifest["d1_dump_sha256"] = hashlib.file_digest(dump, "sha256").hexdigest()
+    write_manifest(directory / "r2-inventory.json", manifest)
     print(json.dumps({"photos": len(objects), "other_keys": len(inventory)}))
 
 
