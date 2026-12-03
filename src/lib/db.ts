@@ -1,10 +1,27 @@
-import postgres from "postgres";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 
-let client: ReturnType<typeof postgres> | undefined;
+declare global {
+  interface CloudflareEnv {
+    DB: D1Database;
+    PHOTOS: R2Bucket;
+  }
+}
+
+type Value = string | number | boolean | null;
 
 export function db() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not configured");
-  client ??= postgres(url, { max: 5, idle_timeout: 20, connect_timeout: 10, prepare: false });
-  return client;
+  return getCloudflareContext().env.DB;
+}
+
+export function photoBucket() {
+  return getCloudflareContext().env.PHOTOS;
+}
+
+export function statement(sql: string, values: Value[] = []) {
+  return db().prepare(sql).bind(...values.map(value => typeof value === "boolean" ? Number(value) : value));
+}
+
+export async function query<Row = Record<string, unknown>>(sql: string, values: Value[] = []) {
+  return (await statement(sql, values).all<Row>()).results;
 }

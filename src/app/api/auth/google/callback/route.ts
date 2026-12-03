@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
-import { db } from "@/lib/db";
+import { query } from "@/lib/db";
 import { createUserSession, safeReturnTo, userCookie } from "@/lib/user-auth";
 import { OAUTH_STATE_COOKIE, googleOAuthCallbackUrl, googleOAuthOrigin, isValidGoogleIdentity, type GoogleTokenInfo } from "@/lib/google-auth";
 
@@ -75,23 +75,18 @@ export async function GET(request: NextRequest) {
     const profile = await tokenInfoResponse.json() as GoogleTokenInfo;
     if (!isValidGoogleIdentity(profile, clientId)) return loginRedirect(request, "invalid_identity");
 
-    const sql = db();
-    const rows = await sql`
-      INSERT INTO users (google_sub, email, display_name, avatar_url)
-      VALUES (
-        ${profile.sub},
-        ${profile.email},
-        ${profile.name || profile.email.split("@")[0]},
-        ${profile.picture || null}
-      )
-      ON CONFLICT (google_sub) DO UPDATE
-      SET email = EXCLUDED.email,
-          display_name = EXCLUDED.display_name,
-          avatar_url = EXCLUDED.avatar_url,
-          updated_at = now(),
-          last_login_at = now()
-      RETURNING id, email, display_name, avatar_url, family_access_status
-    `;
+    const rows = await query(
+      `INSERT INTO users (google_sub, email, display_name, avatar_url)
+       VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT (google_sub) DO UPDATE
+       SET email = excluded.email,
+           display_name = excluded.display_name,
+           avatar_url = excluded.avatar_url,
+           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+           last_login_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+       RETURNING id, email, display_name, avatar_url, family_access_status`,
+      [profile.sub, profile.email, profile.name || profile.email.split("@")[0], profile.picture || null],
+    );
     const row = rows[0];
     if (!row) return loginRedirect(request, "account_failed");
 

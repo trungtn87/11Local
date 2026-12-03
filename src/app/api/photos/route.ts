@@ -1,61 +1,123 @@
-import {invalidateFamilyPublic} from "@/lib/family";
-import {NextResponse} from "next/server";
-import sharp from "sharp";
-import {getCurrentUser} from "@/lib/user-auth";
-import {db} from "@/lib/db";
-import {isUuid,optionalDate} from "@/lib/family-contribution";
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/user-auth";
+import { db, photoBucket, query, statement } from "@/lib/db";
+import { isUuid, optionalDate } from "@/lib/family-contribution";
+import { PHOTO_MAX_BYTES, webpDimensions } from "@/lib/photo-webp";
 
-export const runtime = "nodejs";
-const fail = (error:string,status:number) => NextResponse.json({error},{status});
-export async function POST(request:Request) {
-  const user=await getCurrentUser();
-  if(!user) return fail("Tài khoản Google cần được Admin duyệt",401);
-  if(!(request.headers.get("content-type")||"").startsWith("multipart/form-data")) return fail("Định dạng không hợp lệ",415);
-  const max=20*1024*1024;
-  if(Number(request.headers.get("content-length")||0)>max+1024*1024) return fail("Ảnh quá lớn",413);
+const maxBody = PHOTO_MAX_BYTES + 64 * 1024;
+const headers = { "Cache-Control": "no-store" };
+const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers });
+const success = (id: string) => NextResponse.json({ ok: true, id, status: "approved" }, { status: 201, headers });
+
+async function photoForm(request: Request, contentType: string) {
+  let total = 0;
+  const body = request.body?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      total += chunk.byteLength;
+      if (total > maxBody) throw new RangeError("Photo request is too large");
+      controller.enqueue(chunk);
+    },
+  }));
+  return new Response(body, { headers: { "Content-Type": contentType } }).formData();
+}
+
+type Upload = {
+  photo_id: string;
+  album_id: string;
+  object_key: string;
+  sha256: string;
+  state: "pending" | "committed" | "abandoned";
+};
+
+export async function POST(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) return fail("Tài khoản Google cần được Admin duyệt", 401);
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("multipart/form-data")) return fail("Định dạng không hợp lệ", 415);
+  if (Number(request.headers.get("content-length") ?? 0) > maxBody) return fail("Ảnh quá lớn", 413);
+
+  let data: FormData;
   try {
-    const data=await request.formData();
-    const albumId=String(data.get("album_id")||"");
-    const caption=String(data.get("caption")||"").trim().slice(0,2000);
-    const title=String(data.get("title")||"").trim().slice(0,150);
-    const batchRaw=data.get("batch_id");
-    const batchId=batchRaw===null?null:batchRaw;
-    const takenOn=optionalDate(data.get("taken_on"));
-    const file=data.get("image");
-    if(!(file instanceof File)||!/^image\/(jpeg|png|webp|avif)$/.test(file.type)||file.size>max||file.size===0)
-      return fail("Chọn ảnh JPG, PNG, WebP hoặc AVIF tối đa 20MB",400);
-    if(!isUuid(albumId)) return fail("Album không hợp lệ",400);
-    if(batchId!==null&&!isUuid(batchId)) return fail("Lượt đóng góp không hợp lệ",400);
-    if(takenOn===undefined) return fail("Ngày chụp không hợp lệ",400);
+    data = await photoForm(request, contentType);
+  } catch (error) {
+    return error instanceof RangeError ? fail("Ảnh quá lớn", 413) : fail("Định dạng không hợp lệ", 400);
+  }
+  const albumId = data.get("album_id");
+  const batchId = data.get("batch_id");
+  const uploadId = data.get("upload_id");
+  const takenOn = optionalDate(data.get("taken_on"));
+  const file = data.get("image");
+  if (!isUuid(albumId) || !isUuid(uploadId)) return fail("Album hoặc ID tải ảnh không hợp lệ", 400);
+  if (batchId !== null && !isUuid(batchId)) return fail("Lượt đóng góp không hợp lệ", 400);
+  if (takenOn === undefined) return fail("Ngày chụp không hợp lệ", 400);
+  if (!(file instanceof File) || file.size > PHOTO_MAX_BYTES || !file.size) return fail("Chọn ảnh WebP tối đa 20MB", 400);
 
-    const sql=db();
-    const exists=await sql.unsafe("SELECT id FROM family_albums WHERE id::text=$1 AND archived_at IS NULL",[albumId]);
-    if(!exists.length) return fail("Không tìm thấy album",404);
-    const bytes=Buffer.from(await file.arrayBuffer());
-    const out=await sharp(bytes,{limitInputPixels:50_000_000}).rotate()
-      .resize({width:2048,height:2048,fit:"inside",withoutEnlargement:true})
-      .webp({quality:82}).toBuffer({resolveWithObject:true});
-    // The lock keeps quota checks correct even when several photos are uploaded concurrently.
-    const result=await sql.begin(async tx=>{
-      let placeId:string|null=null,milestoneId:string|null=null;
-      if(batchId!==null) {
-        const batches=await tx.unsafe(
-          "SELECT place_id::text,milestone_id::text FROM family_contribution_batches WHERE user_id::text=$1 AND request_id::text=$2 AND album_id::text=$3",
-          [user.id,batchId,albumId]);
-        if(!batches.length) return {kind:"invalidBatch"} as const;
-        placeId=batches[0].place_id as string|null;
-        milestoneId=batches[0].milestone_id as string|null;
-      }
-      const rows=await tx.unsafe(
-        "INSERT INTO family_photos(album_id,uploaded_by,content,caption,width,height,status,place_id,milestone_id,taken_on,title) VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,'approved',$7::uuid,$8::uuid,$9::date,$10) RETURNING id::text",
-        [albumId,user.id,out.data,caption,out.info.width,out.info.height,placeId,milestoneId,takenOn,title||file.name.replace(/\.[^.]+$/,"").slice(0,150)]);
-      return {kind:"ok",id:String(rows[0].id)} as const;
+  try {
+    const bytes = await file.arrayBuffer();
+    const dimensions = webpDimensions(new Uint8Array(bytes));
+    if (!dimensions) return fail("Ảnh WebP không hợp lệ hoặc vượt quá 2048px", 400);
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+
+    const photoId = crypto.randomUUID();
+    const [newIntent] = await query<Upload>(
+      `INSERT INTO family_photo_uploads(user_id,request_id,photo_id,album_id,object_key,sha256)
+       SELECT ?1,?2,?3,?4,?5,?6
+       WHERE EXISTS (SELECT 1 FROM users WHERE id=?1 AND google_sub IS NOT NULL AND family_access_status='approved')
+         AND EXISTS (SELECT 1 FROM family_albums WHERE id=?4 AND archived_at IS NULL)
+         AND (?7 IS NULL OR EXISTS (
+           SELECT 1 FROM family_contribution_batches WHERE user_id=?1 AND request_id=?7 AND album_id=?4
+         ))
+       ON CONFLICT(user_id,request_id) DO NOTHING
+       RETURNING photo_id,album_id,object_key,sha256,state`,
+      [user.id, uploadId, photoId, albumId, `uploads/${photoId}`, sha256, batchId],
+    );
+    const intent = newIntent ?? (await query<Upload>(
+      "SELECT photo_id,album_id,object_key,sha256,state FROM family_photo_uploads WHERE user_id=?1 AND request_id=?2",
+      [user.id, uploadId],
+    ))[0];
+    if (!intent) {
+      const active = await query("SELECT id FROM family_albums WHERE id=?1 AND archived_at IS NULL", [albumId]);
+      return active.length ? fail("Lượt đóng góp không còn hợp lệ; hãy tải lại trang", 409) : fail("Không tìm thấy album", 404);
+    }
+    if (intent.sha256 !== sha256 || intent.album_id !== albumId || intent.state === "abandoned") {
+      return fail("Lượt tải ảnh không còn hợp lệ; hãy chọn lại ảnh", 409);
+    }
+    if (intent.state === "committed") {
+      const [exists] = await query("SELECT id FROM family_photos WHERE id=?1", [intent.photo_id]);
+      return exists ? success(intent.photo_id) : fail("Ảnh đã bị xóa", 404);
+    }
+
+    await photoBucket().put(intent.object_key, bytes, {
+      onlyIf: { etagDoesNotMatch: "*" },
+      sha256: digest,
+      httpMetadata: { contentType: "image/webp" },
     });
-    if(result.kind==="invalidBatch") return fail("Lượt đóng góp không còn hợp lệ; hãy tải lại trang",409);
-    invalidateFamilyPublic();
-    return NextResponse.json({ok:true,id:result.id,status:"approved"},{status:201});
-  } catch(error) {
-    console.error("Photo upload failed",error instanceof Error?error.name:"unknown");
-    return fail("Không thể tải ảnh. Vui lòng thử lại.",500);
+    const title = String(data.get("title") || "").trim().slice(0, 150) || file.name.replace(/\.[^.]+$/, "").slice(0, 150);
+    const caption = String(data.get("caption") || "").trim().slice(0, 2000);
+    const [, commit] = await db().batch([
+      statement(
+        `INSERT INTO family_photos(id,album_id,uploaded_by,object_key,sha256,byte_length,caption,width,height,place_id,milestone_id,taken_on,title,upload_request_id)
+         SELECT i.photo_id,i.album_id,i.user_id,i.object_key,i.sha256,?1,?2,?3,?4,b.place_id,b.milestone_id,?5,?6,i.request_id
+         FROM family_photo_uploads i
+         JOIN users u ON u.id=i.user_id AND u.google_sub IS NOT NULL AND u.family_access_status='approved'
+         JOIN family_albums a ON a.id=i.album_id AND a.archived_at IS NULL
+         LEFT JOIN family_contribution_batches b ON b.user_id=i.user_id AND b.album_id=i.album_id AND b.request_id=?7
+         WHERE i.user_id=?8 AND i.request_id=?9 AND i.state='pending' AND (?7 IS NULL OR b.request_id IS NOT NULL)`,
+        [file.size, caption, dimensions.width, dimensions.height, takenOn, title, batchId, user.id, uploadId],
+      ),
+      statement(
+        `UPDATE family_photo_uploads SET state='committed'
+         WHERE user_id=?1 AND request_id=?2 AND state IN ('pending','committed')
+           AND EXISTS (SELECT 1 FROM family_photos WHERE id=family_photo_uploads.photo_id)
+         RETURNING photo_id`,
+        [user.id, uploadId],
+      ),
+    ]);
+    if (!commit.results.length) return fail("Lượt tải ảnh không còn hợp lệ", 409);
+    return success(intent.photo_id);
+  } catch (error) {
+    console.error("Photo upload failed", error instanceof Error ? error.name : "unknown");
+    return fail("Không thể tải ảnh. Vui lòng thử lại.", 500);
   }
 }

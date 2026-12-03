@@ -15,6 +15,11 @@
 
 # next.js
 /.next/
+/.open-next/
+/.wrangler/
+/.dev.vars*
+/wrangler.deployment.json
+__pycache__/
 /out/
 
 # production

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
+import { query } from "@/lib/db";
 import { isUuid } from "@/lib/family-contribution";
 
 export const dynamic = "force-dynamic";
@@ -15,20 +15,20 @@ export default async function MemoryPhotos({ params }: { params: Promise<{ nhom:
   if ((!isPlace && nhom !== "thoi-gian") || !isUuid(id)) notFound();
 
   const results = isPlace
-    ? await db().unsafe(`SELECT title, description, visited_on::text AS happened_on, album_id::text
-      FROM family_places WHERE id::text=$1 AND kind='memory'
-      AND visibility=true AND archived_at IS NULL`, [id])
-    : await db().unsafe(`SELECT title, details AS description, event_date::text AS happened_on, album_id::text
-      FROM family_milestones WHERE id::text=$1`, [id]);
+    ? await query(`SELECT title, description, visited_on AS happened_on, album_id
+      FROM family_places WHERE id=?1 AND kind='memory'
+      AND visibility=1 AND archived_at IS NULL`, [id])
+    : await query(`SELECT title, details AS description, event_date AS happened_on, album_id
+      FROM family_milestones WHERE id=?1`, [id]);
   if (!results.length) notFound();
   const memory = results[0] as unknown as MemoryRow;
 
   // Use the photo's own place/milestone association, not all photos in related albums.
   const photoColumn = isPlace ? "place_id" : "milestone_id";
-  const photos = await db().unsafe(`SELECT p.id::text,p.caption,p.taken_on::text,
-      a.id::text AS album_id,a.title AS album_title
+  const photos = await query(`SELECT p.id,p.caption,p.taken_on,
+      a.id AS album_id,a.title AS album_title
     FROM family_photos p JOIN family_albums a ON a.id=p.album_id AND a.archived_at IS NULL
-    WHERE p.${photoColumn}::text=$1 AND p.status='approved'
+    WHERE p.${photoColumn}=?1 AND p.status='approved'
     ORDER BY p.taken_on DESC NULLS LAST,p.created_at DESC,p.id DESC`, [id]) as unknown as PhotoRow[];
   const backHref = isPlace ? "/ban-do" : "/dong-thoi-gian";
 

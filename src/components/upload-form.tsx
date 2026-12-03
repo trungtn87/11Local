@@ -4,6 +4,7 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {ContributionPinPicker,type MemoryPin} from "./contribution-pin-picker";
 import styles from "./upload-form.module.css";
+import { preparePhoto } from "@/lib/prepare-photo";
 
 const MAX_PHOTOS_PER_BATCH=100;
 type Choice = "none"|"existing"|"new";
@@ -31,6 +32,7 @@ export function UploadForm({albums,places,milestones,selected}:{
   const [busy,setBusy]=useState(false),[done,setDone]=useState(false),[message,setMessage]=useState("");
   const [progress,setProgress]=useState<{processed:number;total:number;uploaded:number}|null>(null);
   const requestId=useRef<string|null>(null);
+  const photoRequests=useRef(new WeakMap<File, { id: string; webp?: Blob }>());
   const locked=busy||prepared!==null;
 
   // Manage object URLs from the input event, not from a state-setting effect.
@@ -82,14 +84,18 @@ export function UploadForm({albums,places,milestones,selected}:{
       const failures:string[]=[];
       setProgress({processed:0,total:files.length,uploaded:0});
       for(const [index,file] of files.entries()) {
-        const data=new FormData();
-        data.set("image",file);
-        data.set("album_id",context.album_id);
-        data.set("batch_id",requestId.current!);
-        data.set("caption",previews[index]?.description||caption);
-        data.set("title",previews[index]?.title||file.name.replace(/\.[^.]+$/,""));
-        if(takenOn)data.set("taken_on",takenOn);
         try {
+          const pending = photoRequests.current.get(file) ?? { id: crypto.randomUUID() };
+          photoRequests.current.set(file, pending);
+          pending.webp ??= await preparePhoto(file);
+          const data=new FormData();
+          data.set("image",pending.webp,file.name);
+          data.set("upload_id",pending.id);
+          data.set("album_id",context.album_id);
+          data.set("batch_id",requestId.current!);
+          data.set("caption",previews[index]?.description||caption);
+          data.set("title",previews[index]?.title||file.name.replace(/\.[^.]+$/,""));
+          if(takenOn)data.set("taken_on",takenOn);
           const r=await fetch("/api/photos",{method:"POST",body:data});
           const body=await r.json();
           if(!r.ok)throw new Error(body.error||"Không tải được ảnh");

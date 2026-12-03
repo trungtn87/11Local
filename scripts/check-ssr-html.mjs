@@ -1,8 +1,59 @@
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
-import {setTimeout as sleep} from "node:timers/promises";
-const port=43927,origin="http://127.0.0.1:"+port;
-const child=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--port",String(port)],{env:{...process.env,DATABASE_URL:""},stdio:["ignore","pipe","pipe"]});
-let logs="";child.stdout.on("data",x=>logs+=String(x));child.stderr.on("data",x=>logs+=String(x));
-async function get(path){for(let i=0;i<35;i++){try{const r=await fetch(origin+path,{signal:AbortSignal.timeout(4000)});if(r.status!==200)throw new Error(path+" HTTP "+r.status);return await r.text();}catch(e){if(i===34)throw e;await sleep(250);}}}
-try{const login=await get("/dang-nhap");assert.match(login,/Gia đình Gấu/);assert.match(login,/Google/);const legal=await get("/chinh-sach-bao-mat");assert.match(legal,/Chính sách bảo mật/);const robots=await get("/robots.txt");assert.match(robots,/sitemap.xml/);const monitor=await fetch(origin+"/api/monitor/resources");assert.equal(monitor.status,200);const json=await monitor.json();assert.equal(json.schema,1);assert.equal(json.service,"nha-cua-gau");const session=await fetch(origin+"/api/auth/session");assert.equal(session.status,200);assert.equal((await session.json()).authenticated,false);const gone=await fetch(origin+"/dia-diem/legacy");assert.equal(gone.status,404);console.log("Gia đình Gấu smoke PASS: login, privacy, robots, monitor, guest session, old route 404");}catch(e){console.error(e,logs.slice(-2000));process.exitCode=1;}finally{child.kill("SIGTERM");}
+import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const port = 43927;
+const origin = process.env.GAUFAMILY_SMOKE_ORIGIN ?? `http://127.0.0.1:${port}`;
+const child = process.env.GAUFAMILY_SMOKE_ORIGIN ? null : spawn(process.execPath, [
+  "node_modules/wrangler/bin/wrangler.js", "dev", "--port", String(port),
+], { stdio: ["ignore", "pipe", "pipe"] });
+let logs = "";
+child?.stdout.on("data", chunk => { logs = (logs + String(chunk)).slice(-4000); });
+child?.stderr.on("data", chunk => { logs = (logs + String(chunk)).slice(-4000); });
+
+async function request(path, init) {
+  const headers = new Headers(init?.headers);
+  if (process.env.GAUFAMILY_STAGING_PASSWORD) {
+    headers.set("Authorization", "Basic " + Buffer.from(`gaufamily:${process.env.GAUFAMILY_STAGING_PASSWORD}`).toString("base64"));
+  }
+  return fetch(origin + path, { redirect: "manual", signal: AbortSignal.timeout(5000), ...init, headers });
+}
+
+try {
+  let health;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    health = await request("/api/monitor/resources").catch(() => null);
+    if (health?.ok || child?.exitCode !== null && child) break;
+    await sleep(500);
+  }
+  assert.equal(health?.status, 200);
+  assert.deepEqual(await health.json(), { service: "nha-cua-gau", runtime: "cloudflare-workers", status: "ok" });
+
+  for (const [path, pattern] of [
+    ["/dang-nhap", /Gia đình Gấu[\s\S]*Google/],
+    ["/chinh-sach-bao-mat", /Chính sách bảo mật/],
+    ["/robots.txt", /sitemap.xml/],
+    ["/album", /Album/],
+    ["/ban-do", /Gấu/],
+    ["/dong-thoi-gian", /Gấu/],
+  ]) {
+    const response = await request(path);
+    assert.equal(response.status, 200, path);
+    assert.match(await response.text(), pattern, path);
+  }
+  const session = await request("/api/auth/session");
+  assert.match(session.headers.get("Cache-Control"), /no-store/);
+  assert.equal((await session.json()).authenticated, false);
+  assert.equal((await request("/api/admin/users")).status, 401);
+  const writes = process.env.GAUFAMILY_SMOKE_READ_ONLY === "true" ? 503 : 401;
+  assert.equal((await request("/api/photos", { method: "POST" })).status, writes);
+  assert.equal((await request("/api/photos", { method: "POST", headers: { Origin: "https://example.invalid" } })).status,
+    writes === 503 ? 503 : 403);
+  assert.equal((await request("/dia-diem/legacy")).status, 404);
+  console.log("Workers smoke passed");
+} catch (error) {
+  console.error(error, logs);
+  process.exitCode = 1;
+} finally {
+  child?.kill("SIGTERM");
+}

@@ -1,5 +1,7 @@
 # Gia đình Gấu
 
+Đợt chuyển sang Cloudflare dùng [kiến trúc Workers, D1 và R2](CLOUDFLARE_ARCHITECTURE.md) và [quy trình triển khai Cloudflare](CLOUDFLARE_DEPLOYMENT.md). Các hướng dẫn PostgreSQL và Nhân Hòa bên dưới là tham chiếu cho hệ thống nguồn trong thời gian đối soát và nghiệm thu.
+
 Nơi lưu giữ những năm tháng yêu thương của Gấu và gia đình.
 
 - Khách chưa đăng nhập xem công khai album, ảnh, bản đồ và cây thời gian.

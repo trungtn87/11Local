@@ -3,6 +3,8 @@ export const OAUTH_STATE_COOKIE = "11local_oauth_state";
 // Gia đình Gấu uses this exact, Google-authorized production OAuth origin.
 // Do not derive it from Docker, proxy headers, or a possibly malformed SITE_URL.
 export function googleOAuthOrigin(requestOrigin: string) {
+  if (process.env.GAUFAMILY_ENVIRONMENT === "staging" && process.env.SITE_URL === requestOrigin &&
+    requestOrigin.startsWith("https://")) return requestOrigin;
   return process.env.NODE_ENV === "production" ? "https://gaufamily.io.vn" : requestOrigin;
 }
 
@@ -22,7 +24,7 @@ export function safeReturnTo(value: string | null | undefined) {
 
 export function isGoogleAuthConfigured() {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
-    process.env.USER_SESSION_SECRET && process.env.USER_SESSION_SECRET.length >= 32 && process.env.DATABASE_URL);
+    process.env.USER_SESSION_SECRET && process.env.USER_SESSION_SECRET.length >= 32);
 }
 
 export type GoogleTokenInfo = {

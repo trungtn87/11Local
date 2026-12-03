@@ -1,5 +1,5 @@
 import { isAdmin } from "@/lib/admin-auth";
-import { db } from "@/lib/db";
+import { query } from "@/lib/db";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import "./admin.css";
 import "./admin-map-places.css";
@@ -14,9 +14,9 @@ export default async function Admin() {
   }
 
   const [albums, photos] = await Promise.all([
-    db().unsafe("SELECT id::text,title FROM family_albums WHERE archived_at IS NULL ORDER BY created_at DESC"),
-    db().unsafe(
-      "SELECT p.id::text,p.caption,a.title AS album_title,COALESCE(u.display_name,'Thành viên') AS uploader FROM family_photos p JOIN family_albums a ON a.id=p.album_id LEFT JOIN users u ON u.id=p.uploaded_by WHERE p.status='approved' ORDER BY p.created_at DESC LIMIT 300"
+    query("SELECT id,title FROM family_albums WHERE archived_at IS NULL ORDER BY created_at DESC"),
+    query(
+      "SELECT p.id,p.caption,a.title AS album_title,COALESCE(u.display_name,'Thành viên') AS uploader FROM family_photos p JOIN family_albums a ON a.id=p.album_id LEFT JOIN users u ON u.id=p.uploaded_by WHERE p.status='approved' ORDER BY p.created_at DESC LIMIT 300"
     ),
   ]);
 

@@ -9,7 +9,10 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --experimental-strip-types --test src/features/**/*.test.ts src/lib/*.test.ts",
-    "check": "npm run lint && npm run test && npm run build"
+    "typecheck": "tsc --noEmit",
+    "workers:build": "opennextjs-cloudflare build",
+    "workers:preview": "wrangler dev",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run workers:build"
   },
   "engines": {
     "node": ">=22 <25"
@@ -18,19 +21,20 @@
     "@fontsource/plus-jakarta-sans": "^5.3.0",
     "lucide-react": "^1.66.0",
     "maplibre-gl": "^6.16.0",
-    "next": "16.4.4",
-    "postgres": "^4.0.0",
+    "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-router-dom": "^6.30.6",
-    "sharp": "^0.35.5"
+    "react-router-dom": "^6.30.6"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261201.1",
+    "@opennextjs/cloudflare": "1.20.19",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.4",
-    "typescript": "^5"
+    "eslint-config-next": "16.4.5",
+    "typescript": "^5",
+    "wrangler": "4.170.0"
   }
 }

@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
-import { sampleMonitorResources } from '@/lib/monitor-resources';
+import { query } from '@/lib/db';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Public, read-only resource counters for VPS Monitor; no user or business data.
 export async function GET() {
-  return NextResponse.json(sampleMonitorResources(), {
-    headers: { 'Cache-Control': 'no-store, max-age=0' },
-  });
+  const headers = { 'Cache-Control': 'no-store' };
+  try {
+    await query('SELECT id FROM family_albums LIMIT 1');
+    return NextResponse.json({ service: 'nha-cua-gau', runtime: 'cloudflare-workers', status: 'ok' }, { headers });
+  } catch {
+    return NextResponse.json({ service: 'nha-cua-gau', status: 'unavailable' }, { status: 503, headers });
+  }
 }
