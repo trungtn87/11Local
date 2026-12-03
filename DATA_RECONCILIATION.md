@@ -15,6 +15,6 @@ Ngày 03/12/2026, bản khôi phục PostgreSQL và bản chuyển đổi SQLite
 | family_contribution_batches | 51 |
 | family_photo_comments | 0 |
 
-Số lượng và checksum đích cần đọc lại toàn bộ các hàng D1 và các object R2.
+Đã đọc lại và đối chiếu 100% các hàng trên D1 staging cùng 408/408 SHA-256 ảnh trên R2 staging. Tổng dữ liệu ảnh nguồn 146.738.112 byte, khoảng 0,147 GB. Bản khôi phục DB staging có kích thước 626.688 byte. Một ảnh thực được kiểm lại qua đường dẫn API, khớp kích thước, MIME và SHA-256. HTTP trả 304 với ETag hợp lệ và 401 khi thiếu quyền truy cập staging.
 
 Từ bản PostgreSQL đã restore, chạy `python scripts/cloudflare_data.py snapshot <private-dir>` với biến kết nối libpq. Có thể dùng `--postgres-container` nếu container được cô lập. Điều khiển đích rõ ràng bằng `--target staging` hoặc `--target production`. Chạy `transfer` rồi `verify` theo hướng dẫn triển khai.

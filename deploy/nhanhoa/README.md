@@ -49,22 +49,9 @@ If Nhân Hòa provides only a **Docker-from-GitHub** builder, use `deploy/nhanho
 
 Do not restart AutoTrade, change its variables, share its Postgres credentials, launch build jobs on the production trading VPS, disable its health checks, or automatically switch the live DNS before the independent 11Local smoke test passes.
 
-## Giám sát bằng VPS Monitor (Nhân Hòa)
+## Giám sát khi chuyển sang Cloudflare
 
-Gia đình Gấu có endpoint đọc tài nguyên **container** tại `/api/monitor/resources`,
-trả CPU đang dùng (vCPU trung bình giữa hai mẫu), RAM đang dùng và giới hạn RAM.
-Endpoint chỉ đọc cgroup, không đọc Neon, đăng nhập, địa điểm hay dữ liệu người dùng.
-
-Sau khi deploy Gia đình Gấu lên Nhân Hòa, kiểm tra URL HTTPS chính thức `https://gaufamily.io.vn/api/monitor/resources`.
-Trong Environment của dự án **VPS Monitor** trên Nhân Hòa đặt:
-
-```ini
-VIBE_EXTRA_APPS_JSON=[{"id":"nha-cua-gau","name":"Gia đình Gấu","resourcesUrl":"https://gaufamily.io.vn/api/monitor/resources"}]
-```
-
-Thay hostname ví dụ bằng domain thực tế do Vibe cấp. Không ghi URL webhook
-hoặc bí mật trong repository. Nếu chưa có URL, VPS Monitor mặc định vẫn
-hiển thị Gia đình Gấu nhưng ghi `Chưa kết nối số liệu` và không tính thiếu vào tổng.
+Khi chuyển production sang Cloudflare, gỡ mục `nha-cua-gau` khỏi `VIBE_EXTRA_APPS_JSON` và danh sách ứng dụng tính CPU/RAM của VPS Monitor. Giữ các mục thuộc những ứng dụng khác. Endpoint `/api/monitor/resources` dùng để kiểm tra uptime. Số liệu request, CPU và lỗi của Worker nằm trong Cloudflare Dashboard. Xem [runbook Cloudflare](../../CLOUDFLARE_DEPLOYMENT.md).
 
 ### Origin / HTTP 403 troubleshooting
 

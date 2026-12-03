@@ -8,8 +8,8 @@ Nơi lưu giữ những năm tháng yêu thương của Gấu và gia đình.
 - Chỉ tài khoản Google **đã được Admin duyệt** mới đăng ảnh hoặc tạo nội dung.
 - Thành viên tạo album mới / chọn album sẵn có, liên kết hoặc thêm địa điểm bằng ghim kéo thả, thêm cột mốc, ghi ngày kỷ niệm và đăng nhiều ảnh.
 - Nội dung từ tài khoản đã được duyệt **đăng công khai ngay, không qua hàng chờ duyệt nội dung**. Admin có thể sửa/xóa địa điểm và cột mốc, lưu trữ/khôi phục album, xóa ảnh.
-- Ảnh tự nén 2048px WebP chất lượng 82, tối đa 20MB/ảnh đầu vào, 30 ảnh/24h/tài khoản; ảnh gốc do người đăng tự lưu.
-- Giới hạn 20 nội dung mới (album+địa điểm+cột mốc)/24h/tài khoản. Metadata của một lượt gửi được tạo trong một transaction và idempotent theo request ID.
+- Trình duyệt nén ảnh WebP tối đa 2048px, chất lượng 82%, tối đa 20 MB/ảnh đầu vào. Ảnh gốc do người đăng tự lưu. Mỗi lượt có thể chọn tối đa 100 ảnh và thử lại từng ảnh lỗi.
+- Metadata của một lượt gửi được tạo trong cùng một D1 batch và giữ nguyên khi gửi lại cùng request ID.
 - Next.js 16, PostgreSQL Neon, MapLibre, Docker trên VPS Nhân Hòa.
 
 ## Cấu hình

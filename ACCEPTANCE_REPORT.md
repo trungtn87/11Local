@@ -4,10 +4,10 @@
 
 | Hạng mục | Bằng chứng hoặc phần còn thiếu |
 | --- | --- |
-| Next.js và Workers build | OpenNext build đạt. Wrangler dry run ~1,48 MiB nén với 80 tài nguyên tĩnh. Giới hạn CPU/RAM cần kết quả chạy trên Cloudflare. |
+| Next.js và Workers build | OpenNext build đạt. Cloudflare nhận bundle 1.515 KiB nén, 80 tài nguyên tĩnh và startup 129 ms. Cần tải đại diện trên Workers Free để xác minh thêm CPU và RAM. |
 | Schema và tính toàn vẹn | Hai migration D1 staging đạt. Test SQLite kiểm tra khóa ngoại, cascade, hàng đợi xóa và rollback khi retry. |
-| Sao lưu Neon, đối soát | Archive đủ 8 bảng. Kiểm tra kết quả khôi phục và từng checksum tại báo cáo đối soát. |
-| Web và API | Giữ các route hiện có. Cần nghiệm thu trên Worker chính thức và kiểm tra hiệu năng chuyển trang/bản đồ. |
+| Sao lưu Neon, đối soát | Khôi phục được đủ 8 bảng nghiệp vụ. D1 staging khớp 100% các hàng, R2 staging khớp 408/408 SHA-256. |
+| Web và API | Staging đã qua smoke test, API tải ảnh thật và HTTP 304. Cần nghiệm thu trên Worker production. |
 | Upload và phân quyền | Unit test WebP đạt. Cần kiểm tra nhiều ảnh, retry, Admin, OAuth và thu hồi quyền trên thiết bị thật. |
 | Backup/restore D1 và R2 | Công cụ tải ảnh và manifest có sẵn. Cần diễn tập restore đầy đủ trên tài nguyên staging riêng. |
 | CI/CD và DNS | Workflow đã chuẩn bị. Cần checks của PR, bảo vệ GitHub Environment và phê duyệt cutover. |

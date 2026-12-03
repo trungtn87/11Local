@@ -7,6 +7,7 @@ Trạng thái **PARTIAL**, ngày 03/12/2026. Baseline `c4891fa05eda5660edc5a4fd9
 - Đã chuyển truy vấn sang D1, chuyển upload và tải ảnh sang R2, thay monitor Linux bằng HTTP health check, bổ sung build và CI/CD Workers.
 - Đã tạo D1 APAC và R2 Standard `gaufamily-staging`, hai migration D1 staging chạy thành công.
 - Worker chạy ở [staging](https://gaufamily-staging.trungtn87.workers.dev), với chế độ chỉ đọc và mật khẩu truy cập riêng.
-- DNS quan sát ngày 03/12/2026 dùng `ns1.zonedns.vn` đến `ns4.zonedns.vn`. Apex đang trả `103.159.50.23`, www là CNAME tới apex. Chỉ đổi delegation sau khi đã đối chiếu tất cả bản ghi tại nhà đăng ký.
+- Đối soát staging đạt toàn bộ dữ liệu của 8 bảng và 408/408 SHA-256 ảnh.
+- DNS ban đầu dùng `ns1.zonedns.vn` đến `ns4.zonedns.vn` và apex trả `103.159.50.23`. Kiểm tra lại ngày 03/12/2026 qua DNS-over-HTTPS trả nameserver `salvador.ns.cloudflare.com` và `summer.ns.cloudflare.com`. Cloudflare báo zone Active. Production vẫn chờ gắn Worker và nghiệm thu.
 
 Theo dõi số liệu riêng tại [đối soát](DATA_RECONCILIATION.md) và kết quả theo luồng tại [nghiệm thu](ACCEPTANCE_REPORT.md).
